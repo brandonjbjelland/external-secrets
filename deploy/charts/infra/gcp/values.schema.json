@@ -1,0 +1,139 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+        "commonAnnotations": {
+            "type": "object"
+        },
+        "commonLabels": {
+            "type": "object"
+        },
+        "configConnector": {
+            "type": "object",
+            "properties": {
+                "projectAnnotation": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "fullnameOverride": {
+            "type": "string"
+        },
+        "googleServiceAccount": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "kubernetesServiceAccount": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "namespace": {
+                    "type": "string"
+                }
+            }
+        },
+        "mode": {
+            "type": "string",
+            "enum": [
+                "direct",
+                "gsa"
+            ]
+        },
+        "nameOverride": {
+            "type": "string"
+        },
+        "namespaceOverride": {
+            "type": "string"
+        },
+        "principal": {
+            "type": "object",
+            "properties": {
+                "cluster": {
+                    "type": "object",
+                    "properties": {
+                        "location": {
+                            "type": "string"
+                        },
+                        "name": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "serviceAccountUid": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "serviceAccount",
+                        "serviceAccountUid",
+                        "namespace",
+                        "cluster"
+                    ]
+                }
+            }
+        },
+        "projectId": {
+            "type": "string"
+        },
+        "projectNumber": {
+            "type": [
+                "string",
+                "integer"
+            ]
+        },
+        "role": {
+            "type": "string"
+        },
+        "secretStore": {
+            "type": "object",
+            "properties": {
+                "conditions": {
+                    "type": "array",
+                    "items": {
+                        "type": "object"
+                    }
+                },
+                "create": {
+                    "type": "boolean"
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [
+                        "ClusterSecretStore",
+                        "SecretStore"
+                    ]
+                },
+                "name": {
+                    "type": "string"
+                }
+            }
+        },
+        "secrets": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "workloadIdentityPool": {
+            "type": "object",
+            "properties": {
+                "projectId": {
+                    "type": "string"
+                },
+                "projectNumber": {
+                    "type": [
+                        "string",
+                        "integer"
+                    ]
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,89 @@
+# -- ID of the Google Cloud project that holds the secrets. Required.
+projectId: ""
+
+# -- Number of that project. Required when `mode` is `direct`, unless
+# `workloadIdentityPool.projectNumber` is set.
+projectNumber: ""  # @schema type: [string, integer]
+
+# The GKE cluster's Workload Identity pool. Set both values only when the
+# cluster is in another project than the secrets.
+workloadIdentityPool:
+  # -- ID of the cluster's project.
+  # @default -- `projectId`
+  projectId: ""
+  # -- Number of the cluster's project.
+  # @default -- `projectNumber`
+  projectNumber: ""  # @schema type: [string, integer]
+
+# -- How the Kubernetes service account gets access to Secret Manager.
+# `direct` grants the role to the service account as an IAM principal.
+# `gsa` creates a Google service account, grants it the role and lets the
+# Kubernetes service account impersonate it.
+mode: direct  # @schema enum: [direct, gsa]
+
+# What `mode: direct` grants access to. No type limits a grant to one namespace
+# of one cluster: the pool belongs to the project, so the same namespace and
+# service account name in another cluster of that project get the same access.
+principal:
+  # -- `serviceAccount` (by name), `serviceAccountUid`, `namespace` (all Pods of
+  # `kubernetesServiceAccount.namespace`) or `cluster` (all Pods of `principal.cluster`).
+  type: serviceAccount  # @schema enum: [serviceAccount, serviceAccountUid, namespace, cluster]
+  # -- UID of the Kubernetes ServiceAccount object, for `serviceAccountUid`.
+  serviceAccountUid: ""
+  # The cluster, in the workload identity pool's project, for `cluster`.
+  cluster:
+    # -- Region or zone of the cluster.
+    location: ""
+    # -- Name of the cluster.
+    name: ""
+
+# The Kubernetes service account that gets access. The defaults are the
+# controller's service account of an `external-secrets` release in the
+# `external-secrets` namespace. This chart does not create it.
+kubernetesServiceAccount:
+  # -- Namespace of the Kubernetes service account.
+  namespace: external-secrets
+  # -- Name of the Kubernetes service account.
+  name: external-secrets
+
+# Used when `mode` is `gsa`.
+googleServiceAccount:
+  # -- ID of the Google service account to create, 6 to 30 characters.
+  id: external-secrets
+
+# -- Role to grant on the project, or on each of `secrets`.
+role: roles/secretmanager.secretAccessor
+
+# -- IDs of secrets in `projectId`. When empty, `role` is granted on the whole
+# project, so anyone who can create an `ExternalSecret` that uses a store with
+# this service account can read every secret in the project. When set, `role`
+# is granted on each listed secret only.
+secrets: []  # @schema item: string
+
+configConnector:
+  # -- Set the `cnrm.cloud.google.com/project-id` annotation to `projectId`.
+  # Disable it to use the annotation of the namespace instead.
+  projectAnnotation: true
+
+secretStore:
+  # -- Create a store that uses the Kubernetes service account. The External
+  # Secrets CRDs must be installed.
+  create: false
+  # -- `ClusterSecretStore` or `SecretStore`. A `SecretStore` is created in the
+  # namespace of the Kubernetes service account.
+  kind: ClusterSecretStore  # @schema enum: [ClusterSecretStore, SecretStore]
+  # -- Name of the store.
+  name: gcp-secret-manager
+  # -- Namespaces that may use a `ClusterSecretStore`, as in `spec.conditions`.
+  # Without conditions every namespace may use it.
+  conditions: []  # @schema item: object
+
+nameOverride: ""
+fullnameOverride: ""
+namespaceOverride: ""
+
+# -- Additional labels added to all resources.
+commonLabels: {}
+
+# -- Additional annotations added to all resources.
+commonAnnotations: {}

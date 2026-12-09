@@ -1,0 +1,25 @@
+suite: test notes
+templates:
+  - NOTES.txt
+set:
+  projectId: my-project
+  projectNumber: "123456789012"
+
+tests:
+  - it: should warn about the project-wide grant
+    asserts:
+      - matchRegexRaw:
+          pattern: can read every secret in project my-project
+  - it: should not warn when secrets are listed
+    set:
+      secrets:
+        - db-password
+    asserts:
+      - notMatchRegexRaw:
+          pattern: can read every secret
+  - it: should print the annotation to set in gsa mode
+    set:
+      mode: gsa
+    asserts:
+      - matchRegexRaw:
+          pattern: "iam.gke.io/gcp-service-account=external-secrets@my-project.iam.gserviceaccount.com"

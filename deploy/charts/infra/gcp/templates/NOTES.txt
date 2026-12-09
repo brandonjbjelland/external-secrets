@@ -1,0 +1,23 @@
+Config Connector creates the Google Cloud resources. Wait until they are ready:
+
+  kubectl wait --namespace {{ include "external-secrets-gcp-infra.namespace" . }} --for=condition=Ready --timeout=5m \
+    iampolicymembers.iam.cnrm.cloud.google.com --selector app.kubernetes.io/instance={{ .Release.Name }}
+{{- if eq .Values.mode "gsa" }}
+
+Annotate the Kubernetes service account so it uses the Google service account:
+
+  kubectl annotate serviceaccount --namespace {{ .Values.kubernetesServiceAccount.namespace }} {{ .Values.kubernetesServiceAccount.name }} \
+    iam.gke.io/gcp-service-account={{ include "external-secrets-gcp-infra.googleServiceAccountEmail" . }}
+
+With the external-secrets chart, set the same annotation in `serviceAccount.annotations`.
+
+`helm uninstall` keeps the IAMServiceAccount {{ .Values.googleServiceAccount.id }}. Delete it after the
+IAMPolicyMember objects are gone.
+{{- end }}
+{{- if not .Values.secrets }}
+
+WARNING: {{ .Values.role }} is granted on the whole project.
+Anyone who can create an ExternalSecret that uses a store with this identity
+can read every secret in project {{ .Values.projectId }}.
+List secret IDs in `secrets` to limit access.
+{{- end }}

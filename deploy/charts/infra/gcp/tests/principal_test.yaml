@@ -1,0 +1,60 @@
+suite: test principal types
+templates:
+  - iampolicymember.yaml
+set:
+  projectId: my-project
+  projectNumber: "123456789012"
+
+tests:
+  - it: should grant all Pods of a namespace
+    set:
+      principal.type: namespace
+      kubernetesServiceAccount.namespace: demo
+    asserts:
+      - equal:
+          path: spec.member
+          value: principalSet://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/my-project.svc.id.goog/namespace/demo
+  - it: should grant a service account by UID
+    set:
+      principal.type: serviceAccountUid
+      principal.serviceAccountUid: 0b1c2d3e-0000-1111-2222-333344445555
+    asserts:
+      - equal:
+          path: spec.member
+          value: principal://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/my-project.svc.id.goog/kubernetes.serviceaccount.uid/0b1c2d3e-0000-1111-2222-333344445555
+  - it: should grant all Pods of a cluster in the pool project
+    set:
+      principal.type: cluster
+      principal.cluster.location: us-central1
+      principal.cluster.name: prod
+      workloadIdentityPool.projectId: cluster-project
+      workloadIdentityPool.projectNumber: "999"
+    asserts:
+      - equal:
+          path: spec.member
+          value: principalSet://iam.googleapis.com/projects/999/locations/global/workloadIdentityPools/cluster-project.svc.id.goog/kubernetes.cluster/https://container.googleapis.com/v1/projects/cluster-project/locations/us-central1/clusters/prod
+  - it: should require the UID
+    set:
+      principal.type: serviceAccountUid
+    asserts:
+      - failedTemplate:
+          errorPattern: principal.serviceAccountUid is required
+  - it: should require the cluster name and location
+    set:
+      principal.type: cluster
+    asserts:
+      - failedTemplate:
+          errorPattern: principal.cluster
+  - it: should refuse an unknown type
+    set:
+      principal.type: pod
+    asserts:
+      - failedTemplate:
+          errorPattern: principal
+  - it: should refuse another principal type in gsa mode
+    set:
+      mode: gsa
+      principal.type: namespace
+    asserts:
+      - failedTemplate:
+          errorPattern: principal.type applies to mode direct

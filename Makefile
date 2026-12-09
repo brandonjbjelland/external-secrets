@@ -24,6 +24,7 @@ BUNDLE_DIR     ?= deploy/crds
 CRD_DIR     ?= config/crds
 
 HELM_DIR    ?= deploy/charts/external-secrets
+INFRA_HELM_DIRS ?= deploy/charts/infra/gcp
 TF_DIR ?= terraform
 
 OUTPUT_DIR  ?= bin
@@ -243,6 +244,7 @@ helm.docs: ## Generate helm docs
 	# Pinned release: jnorwood/helm-docs:v1.14.2 (helm-docs; tracking 1.x)
 	@cd $(HELM_DIR); \
 	$(DOCKER) run --rm -v $(shell pwd)/$(HELM_DIR):/helm-docs -u $(shell id -u) docker.io/jnorwood/helm-docs@sha256:7e562b49ab6b1dbc50c3da8f2dd6ffa8a5c6bba327b1c6335cc15ce29267979c
+	@for dir in $(INFRA_HELM_DIRS); do $(DOCKER) run --rm -v $(shell pwd)/$$dir:/helm-docs -u $(shell id -u) docker.io/jnorwood/helm-docs@sha256:7e562b49ab6b1dbc50c3da8f2dd6ffa8a5c6bba327b1c6335cc15ce29267979c || exit 1; done
 
 HELM_VERSION ?= $(shell helm show chart $(HELM_DIR) | grep '^version:' | sed 's/version: //g')
 
@@ -287,6 +289,7 @@ helm.unittest.plugin:
 helm.schema.update: helm.schema.plugin
 	@$(INFO) Generating values.schema.json
 	@helm schema -f $(HELM_DIR)/values.yaml -o $(HELM_DIR)/values.schema.json
+	@for dir in $(INFRA_HELM_DIRS); do helm schema -f $$dir/values.yaml -o $$dir/values.schema.json || exit 1; done
 	@$(OK) Generated values.schema.json
 
 helm.generate:
@@ -307,10 +310,10 @@ helm.lint.whitespace: helm.generate ## Check for trailing whitespace in helm cha
 	@$(OK) No trailing whitespace in helm chart files
 
 helm.test: helm.unittest.plugin helm.generate
-	@helm unittest deploy/charts/external-secrets/
+	@helm unittest deploy/charts/external-secrets/ $(INFRA_HELM_DIRS)
 
 helm.test.update: helm.unittest.plugin helm.generate
-	@helm unittest -u deploy/charts/external-secrets/
+	@helm unittest -u deploy/charts/external-secrets/ $(INFRA_HELM_DIRS)
 
 helm.update.appversion:
 	@chartversion=$$(yq .version ./deploy/charts/external-secrets/Chart.yaml) ; \

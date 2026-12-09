@@ -1,5 +1,6 @@
 chart-dirs:
   - deploy/charts
+  - deploy/charts/infra
 helm-extra-args: "--timeout=5m"
 check-version-increment: false
 target-branch: main
