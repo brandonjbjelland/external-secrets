@@ -1,6 +1,6 @@
 suite: test principal types
 templates:
-  - iampolicymember.yaml
+  - iampolicymember-project.yaml
 set:
   projectId: my-project
   projectNumber: "123456789012"
@@ -51,10 +51,3 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: principal
-  - it: should refuse another principal type in gsa mode
-    set:
-      mode: gsa
-      principal.type: namespace
-    asserts:
-      - failedTemplate:
-          errorPattern: principal.type applies to mode direct

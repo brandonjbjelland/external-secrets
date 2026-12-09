@@ -7,7 +7,7 @@ Config Connector creates the Google Cloud resources. Wait until they are ready:
 Annotate the Kubernetes service account so it uses the Google service account:
 
   kubectl annotate serviceaccount --namespace {{ .Values.kubernetesServiceAccount.namespace }} {{ .Values.kubernetesServiceAccount.name }} \
-    iam.gke.io/gcp-service-account={{ include "external-secrets-gcp-infra.googleServiceAccountEmail" . }}
+    iam.gke.io/gcp-service-account={{ .Values.googleServiceAccount.id }}@{{ .Values.projectId }}.iam.gserviceaccount.com
 
 With the external-secrets chart, set the same annotation in `serviceAccount.annotations`.
 

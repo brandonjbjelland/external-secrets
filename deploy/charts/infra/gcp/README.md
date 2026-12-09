@@ -8,7 +8,9 @@ Google Cloud resources for the External Secrets Operator Google Secret Manager p
 
 The chart creates the IAM resources that the
 [Google Secret Manager provider docs](https://external-secrets.io/latest/provider/google-secrets-manager) create with `gcloud`.
-It does not install the operator and does not create secrets.
+It creates Config Connector resources only: it does not install the operator, create
+secrets or create any Kubernetes object such as a `SecretStore` or a `ServiceAccount`.
+To use the identity, create a store as the provider docs describe.
 
 ## Prerequisites
 
@@ -23,7 +25,6 @@ Config Connector comes first.
   * `roles/secretmanager.admin` for per-secret grants,
   * `roles/iam.serviceAccountAdmin` for `mode: gsa`.
 * The Secret Manager API enabled in that project.
-* The External Secrets Operator CRDs, if `secretStore.create` is set.
 
 ## Installing the Chart
 
@@ -52,6 +53,9 @@ serviceAccount:
   annotations:
     iam.gke.io/gcp-service-account: external-secrets@my-project.iam.gserviceaccount.com
 ```
+
+When you change from `gsa` to `direct`, remove the annotation. A service account that
+still has it asks for tokens of the Google service account, which it may no longer use.
 
 `kubernetesServiceAccount` defaults to the controller's own service account, which is
 [Authorizing the Core Controller Pod](https://external-secrets.io/latest/provider/google-secrets-manager/#authorizing-the-core-controller-pod).
@@ -93,13 +97,13 @@ secrets:
   - api-key
 ```
 
-The secrets must already exist. A `ClusterSecretStore` can also be limited to some
-namespaces with `secretStore.conditions`.
+The secrets must already exist. To limit which namespaces can use the identity, set
+`conditions` on your `ClusterSecretStore`.
 
 ## Several releases
 
 Each release creates its own grants. In `mode: gsa`, give each release its own
-`googleServiceAccount.id`, and its own `secretStore.name` if it creates a store.
+`googleServiceAccount.id`.
 
 ## Uninstalling the Chart
 
@@ -148,10 +152,6 @@ commonAnnotations:
 | projectId | string | `""` | ID of the Google Cloud project that holds the secrets. Required. |
 | projectNumber | string | `""` | Number of that project. Required when `mode` is `direct`, unless `workloadIdentityPool.projectNumber` is set. |
 | role | string | `"roles/secretmanager.secretAccessor"` | Role to grant on the project, or on each of `secrets`. |
-| secretStore.conditions | list | `[]` | Namespaces that may use a `ClusterSecretStore`, as in `spec.conditions`. Without conditions every namespace may use it. |
-| secretStore.create | bool | `false` | Create a store that uses the Kubernetes service account. The External Secrets CRDs must be installed. |
-| secretStore.kind | string | `"ClusterSecretStore"` | `ClusterSecretStore` or `SecretStore`. A `SecretStore` is created in the namespace of the Kubernetes service account. |
-| secretStore.name | string | `"gcp-secret-manager"` | Name of the store. |
 | secrets | list | `[]` | IDs of secrets in `projectId`. When empty, `role` is granted on the whole project, so anyone who can create an `ExternalSecret` that uses a store with this service account can read every secret in the project. When set, `role` is granted on each listed secret only. |
 | workloadIdentityPool.projectId | string | `projectId` | ID of the cluster's project. |
 | workloadIdentityPool.projectNumber | string | `projectNumber` | Number of the cluster's project. |

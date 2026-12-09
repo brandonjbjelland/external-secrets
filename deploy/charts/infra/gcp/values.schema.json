@@ -91,30 +91,6 @@
         "role": {
             "type": "string"
         },
-        "secretStore": {
-            "type": "object",
-            "properties": {
-                "conditions": {
-                    "type": "array",
-                    "items": {
-                        "type": "object"
-                    }
-                },
-                "create": {
-                    "type": "boolean"
-                },
-                "kind": {
-                    "type": "string",
-                    "enum": [
-                        "ClusterSecretStore",
-                        "SecretStore"
-                    ]
-                },
-                "name": {
-                    "type": "string"
-                }
-            }
-        },
         "secrets": {
             "type": "array",
             "items": {

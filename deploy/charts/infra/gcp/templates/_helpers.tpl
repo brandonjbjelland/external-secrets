@@ -36,95 +36,33 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
 {{/*
-Annotations of a Config Connector resource
+The IAM principal identifier that mode direct grants access to. The workload
+identity pool belongs to the cluster's project: another project than projectId
+needs both its ID and its number, so the two never come from different projects.
 */}}
-{{- define "external-secrets-gcp-infra.annotations" -}}
-{{- $annotations := dict }}
-{{- if .Values.configConnector.projectAnnotation }}
-{{- $_ := set $annotations "cnrm.cloud.google.com/project-id" (include "external-secrets-gcp-infra.projectId" .) }}
-{{- end }}
-{{- with merge $annotations .Values.commonAnnotations -}}
-annotations:
-  {{- toYaml . | nindent 2 }}
-{{- end }}
-{{- end }}
-
-{{- define "external-secrets-gcp-infra.projectId" -}}
-{{- required "projectId is required" .Values.projectId }}
-{{- end }}
-
-{{- define "external-secrets-gcp-infra.poolProjectId" -}}
-{{- default (include "external-secrets-gcp-infra.projectId" .) .Values.workloadIdentityPool.projectId }}
-{{- end }}
-
-{{/*
-Number of the Workload Identity pool's project. Another pool project needs both
-its ID and its number, so the two never come from different projects.
-*/}}
-{{- define "external-secrets-gcp-infra.poolProjectNumber" -}}
+{{- define "external-secrets-gcp-infra.principal" -}}
+{{- $type := .Values.principal.type }}
 {{- $pool := .Values.workloadIdentityPool }}
 {{- if and $pool.projectId (not $pool.projectNumber) (ne $pool.projectId .Values.projectId) }}
 {{- fail "workloadIdentityPool.projectNumber is required with workloadIdentityPool.projectId" }}
 {{- end }}
-{{- $number := required "projectNumber is required when mode is direct" (default .Values.projectNumber $pool.projectNumber) }}
+{{- $project := default .Values.projectId $pool.projectId }}
 {{- /* An unquoted number in a values file is a float, which would print as 1.2e+11. */}}
-{{- int64 $number }}
-{{- end }}
-
-{{/*
-The IAM principal identifier that mode direct grants access to
-*/}}
-{{- define "external-secrets-gcp-infra.principal" -}}
-{{- $type := .Values.principal.type }}
-{{- $poolProject := include "external-secrets-gcp-infra.poolProjectId" . }}
-{{- $pool := printf "iam.googleapis.com/projects/%s/locations/global/workloadIdentityPools/%s.svc.id.goog" (include "external-secrets-gcp-infra.poolProjectNumber" .) $poolProject }}
+{{- $number := int64 (required "projectNumber is required when mode is direct" (default .Values.projectNumber $pool.projectNumber)) }}
+{{- $poolName := printf "iam.googleapis.com/projects/%d/locations/global/workloadIdentityPools/%s.svc.id.goog" $number $project }}
 {{- if eq $type "serviceAccount" }}
-{{- printf "principal://%s/subject/ns/%s/sa/%s" $pool .Values.kubernetesServiceAccount.namespace .Values.kubernetesServiceAccount.name }}
+{{- printf "principal://%s/subject/ns/%s/sa/%s" $poolName .Values.kubernetesServiceAccount.namespace .Values.kubernetesServiceAccount.name }}
 {{- else if eq $type "serviceAccountUid" }}
-{{- printf "principal://%s/kubernetes.serviceaccount.uid/%s" $pool (required "principal.serviceAccountUid is required with principal.type serviceAccountUid" .Values.principal.serviceAccountUid) }}
+{{- printf "principal://%s/kubernetes.serviceaccount.uid/%s" $poolName (required "principal.serviceAccountUid is required with principal.type serviceAccountUid" .Values.principal.serviceAccountUid) }}
 {{- else if eq $type "namespace" }}
-{{- printf "principalSet://%s/namespace/%s" $pool .Values.kubernetesServiceAccount.namespace }}
+{{- printf "principalSet://%s/namespace/%s" $poolName .Values.kubernetesServiceAccount.namespace }}
 {{- else if eq $type "cluster" }}
 {{- $cluster := .Values.principal.cluster }}
 {{- if not (and $cluster.location $cluster.name) }}
 {{- fail "principal.cluster.location and principal.cluster.name are required with principal.type cluster" }}
 {{- end }}
-{{- printf "principalSet://%s/kubernetes.cluster/https://container.googleapis.com/v1/projects/%s/locations/%s/clusters/%s" $pool $poolProject $cluster.location $cluster.name }}
+{{- printf "principalSet://%s/kubernetes.cluster/https://container.googleapis.com/v1/projects/%s/locations/%s/clusters/%s" $poolName $project $cluster.location $cluster.name }}
 {{- else }}
 {{- fail (printf "principal.type must be serviceAccount, serviceAccountUid, namespace or cluster, not %q" $type) }}
 {{- end }}
-{{- end }}
-
-{{- define "external-secrets-gcp-infra.googleServiceAccountEmail" -}}
-{{- printf "%s@%s.iam.gserviceaccount.com" .Values.googleServiceAccount.id (include "external-secrets-gcp-infra.projectId" .) }}
-{{- end }}
-
-{{/*
-An IAMPolicyMember. Config Connector does not allow changes to its role,
-member or resourceRef, so the name carries a hash of them: an upgrade that
-changes one creates a new object and removes the old one.
-Takes a dict with root, role, member or serviceAccountRef, resourceRef and
-hash (the target and member that make up the name).
-*/}}
-{{- define "external-secrets-gcp-infra.policyMember" -}}
-{{- $root := .root }}
-apiVersion: iam.cnrm.cloud.google.com/v1beta1
-kind: IAMPolicyMember
-metadata:
-  name: {{ include "external-secrets-gcp-infra.fullname" $root | trunc 54 | trimSuffix "-" }}-{{ printf "%s|%s" .role .hash | sha256sum | trunc 8 }}
-  namespace: {{ include "external-secrets-gcp-infra.namespace" $root }}
-  labels:
-    {{- include "external-secrets-gcp-infra.labels" $root | nindent 4 }}
-  {{- include "external-secrets-gcp-infra.annotations" $root | nindent 2 }}
-spec:
-  {{- if .serviceAccountRef }}
-  memberFrom:
-    serviceAccountRef:
-      name: {{ .serviceAccountRef }}
-  {{- else }}
-  member: {{ .member }}
-  {{- end }}
-  role: {{ .role }}
-  resourceRef:
-    {{- toYaml .resourceRef | nindent 4 }}
 {{- end }}

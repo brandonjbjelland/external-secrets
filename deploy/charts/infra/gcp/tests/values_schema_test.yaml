@@ -1,6 +1,6 @@
 suite: test values schema
 templates:
-  - iampolicymember.yaml
+  - iampolicymember-secret.yaml
 set:
   projectId: my-project
   projectNumber: "123456789012"
@@ -14,11 +14,6 @@ tests:
       workloadIdentityPool.projectNumber: 999
       secrets:
         - db-password
-      secretStore.create: true
-      secretStore.kind: SecretStore
-      secretStore.conditions:
-        - namespaces:
-            - demo
       configConnector.projectAnnotation: false
       commonLabels:
         team: platform
@@ -37,12 +32,6 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: type
-  - it: should reject an unknown store kind
-    set:
-      secretStore.kind: Other
-    asserts:
-      - failedTemplate:
-          errorPattern: kind
   - it: should reject secrets that are not a list of strings
     set:
       secrets: db-password
@@ -57,7 +46,7 @@ tests:
           errorPattern: projectId
   - it: should reject a flag that is not a boolean
     set:
-      secretStore.create: "yes"
+      configConnector.projectAnnotation: "yes"
     asserts:
       - failedTemplate:
-          errorPattern: create
+          errorPattern: projectAnnotation

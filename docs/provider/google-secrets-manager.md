@@ -237,8 +237,8 @@ helm install external-secrets-gcp ./deploy/charts/infra/gcp \
   --set projectNumber=$PROJECT_NUMBER
 ```
 
-Its values select a GCP service account instead of the IAM principal, per-secret grants, and a `ClusterSecretStore` or
-`SecretStore`. Note that a project-wide grant allows anyone who can create `ExternalSecret` resources referencing a store
+Its values select a GCP service account instead of the IAM principal, and per-secret grants. The chart creates only
+Config Connector resources, so create the `SecretStore` or `ClusterSecretStore` as shown on this page. Note that a project-wide grant allows anyone who can create `ExternalSecret` resources referencing a store
 with that service account access to all secrets in the project.
 
 #### Auto-detection of GCP project ID

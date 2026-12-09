@@ -65,19 +65,6 @@ configConnector:
   # Disable it to use the annotation of the namespace instead.
   projectAnnotation: true
 
-secretStore:
-  # -- Create a store that uses the Kubernetes service account. The External
-  # Secrets CRDs must be installed.
-  create: false
-  # -- `ClusterSecretStore` or `SecretStore`. A `SecretStore` is created in the
-  # namespace of the Kubernetes service account.
-  kind: ClusterSecretStore  # @schema enum: [ClusterSecretStore, SecretStore]
-  # -- Name of the store.
-  name: gcp-secret-manager
-  # -- Namespaces that may use a `ClusterSecretStore`, as in `spec.conditions`.
-  # Without conditions every namespace may use it.
-  conditions: []  # @schema item: object
-
 nameOverride: ""
 fullnameOverride: ""
 namespaceOverride: ""

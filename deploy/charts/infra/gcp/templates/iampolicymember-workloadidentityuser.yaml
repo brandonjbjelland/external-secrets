@@ -1,0 +1,34 @@
+{{- /* Mode gsa: lets the Kubernetes service account impersonate the Google service account. */}}
+{{- if eq .Values.mode "gsa" }}
+{{- if ne .Values.principal.type "serviceAccount" }}
+{{- fail "principal.type applies to mode direct only" }}
+{{- end }}
+{{- $projectId := required "projectId is required" .Values.projectId }}
+{{- $poolProjectId := default $projectId .Values.workloadIdentityPool.projectId }}
+{{- $member := printf "serviceAccount:%s.svc.id.goog[%s/%s]" $poolProjectId .Values.kubernetesServiceAccount.namespace .Values.kubernetesServiceAccount.name }}
+{{- /* Config Connector does not allow changes to role, member or resourceRef, so the name carries a hash of them. */}}
+{{- $hash := printf "roles/iam.workloadIdentityUser|%s|%s" .Values.googleServiceAccount.id $member | sha256sum | trunc 8 }}
+apiVersion: iam.cnrm.cloud.google.com/v1beta1
+kind: IAMPolicyMember
+metadata:
+  name: {{ include "external-secrets-gcp-infra.fullname" . | trunc 54 | trimSuffix "-" }}-{{ $hash }}
+  namespace: {{ include "external-secrets-gcp-infra.namespace" . }}
+  labels:
+    {{- include "external-secrets-gcp-infra.labels" . | nindent 4 }}
+  {{- if or .Values.configConnector.projectAnnotation .Values.commonAnnotations }}
+  annotations:
+    {{- if .Values.configConnector.projectAnnotation }}
+    cnrm.cloud.google.com/project-id: {{ $projectId }}
+    {{- end }}
+    {{- with .Values.commonAnnotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  {{- end }}
+spec:
+  member: {{ $member }}
+  role: roles/iam.workloadIdentityUser
+  resourceRef:
+    apiVersion: iam.cnrm.cloud.google.com/v1beta1
+    kind: IAMServiceAccount
+    name: {{ .Values.googleServiceAccount.id }}
+{{- end }}
