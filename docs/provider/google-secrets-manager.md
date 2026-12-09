@@ -222,6 +222,25 @@ spec:
     gcpsm: {} # Both projectID and auth are optional when using Core Controller authentication in GKE
 ```
 
+#### Creating the IAM resources with Config Connector
+
+If you manage Google Cloud with [Config Connector](https://cloud.google.com/config-connector/docs/overview), the
+[`deploy/charts/infra/gcp`](https://github.com/external-secrets/external-secrets/tree/main/deploy/charts/infra/gcp) chart
+creates the grants described above instead of the `gcloud` commands. Config Connector has to be
+running before you install the chart. By default it grants the controller's Kubernetes
+service account `roles/secretmanager.secretAccessor` on the project:
+
+```shell
+helm install external-secrets-gcp ./deploy/charts/infra/gcp \
+  --namespace external-secrets \
+  --set projectId=$PROJECT_ID \
+  --set projectNumber=$PROJECT_NUMBER
+```
+
+Its values select a GCP service account instead of the IAM principal, and per-secret grants. The chart creates only
+Config Connector resources, so create the `SecretStore` or `ClusterSecretStore` as shown on this page. Note that a project-wide grant allows anyone who can create `ExternalSecret` resources referencing a store
+with that service account access to all secrets in the project.
+
 #### Auto-detection of GCP project ID
 
 When creating a `SecretStore` or `ClusterSecretStore`, the `projectID` field is optional only if the provider can infer the Google Cloud project another way. The implementation resolves a fallback project from the [GCP metadata server](https://cloud.google.com/compute/docs/metadata/overview) when **no** `auth.secretRef` is set and the controller runs on **GKE** (metadata is not available on most non-GKE clusters).

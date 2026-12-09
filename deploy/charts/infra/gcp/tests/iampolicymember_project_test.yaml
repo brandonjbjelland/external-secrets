@@ -1,0 +1,138 @@
+suite: test the project-wide grant
+templates:
+  - iampolicymember-project.yaml
+release:
+  name: gcp
+  namespace: infra
+set:
+  projectId: my-project
+  projectNumber: "123456789012"
+
+tests:
+  - it: should grant the Kubernetes service account access to the project by default
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: IAMPolicyMember
+      - equal:
+          path: metadata.name
+          value: gcp-external-secrets-gcp-infra-76e33e77
+      - equal:
+          path: metadata.namespace
+          value: infra
+      - equal:
+          path: spec
+          value:
+            member: principal://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/my-project.svc.id.goog/subject/ns/external-secrets/sa/external-secrets
+            role: roles/secretmanager.secretAccessor
+            resourceRef:
+              kind: Project
+              external: projects/my-project
+      - equal:
+          path: metadata.annotations["cnrm.cloud.google.com/project-id"]
+          value: my-project
+  - it: should accept an unquoted project number
+    set:
+      projectNumber: 123456789012
+    asserts:
+      - equal:
+          path: spec.member
+          value: principal://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/my-project.svc.id.goog/subject/ns/external-secrets/sa/external-secrets
+  - it: should use the workload identity pool of the cluster project
+    set:
+      workloadIdentityPool.projectId: cluster-project
+      workloadIdentityPool.projectNumber: "999"
+      kubernetesServiceAccount.namespace: eso
+      kubernetesServiceAccount.name: reader
+    asserts:
+      - equal:
+          path: spec.member
+          value: principal://iam.googleapis.com/projects/999/locations/global/workloadIdentityPools/cluster-project.svc.id.goog/subject/ns/eso/sa/reader
+      - equal:
+          path: spec.resourceRef.external
+          value: projects/my-project
+  - it: should not grant on the project when secrets are listed
+    set:
+      secrets:
+        - db-password
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: should grant the configured role under a new name
+    set:
+      role: roles/secretmanager.admin
+    asserts:
+      - equal:
+          path: spec.role
+          value: roles/secretmanager.admin
+      - notEqual:
+          path: metadata.name
+          value: gcp-external-secrets-gcp-infra-76e33e77
+  - it: should rename the grant when the member changes
+    set:
+      kubernetesServiceAccount.name: reader
+    asserts:
+      - notEqual:
+          path: metadata.name
+          value: gcp-external-secrets-gcp-infra-76e33e77
+  - it: should grant a Google service account in gsa mode
+    set:
+      mode: gsa
+      projectNumber: ""
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: spec
+          value:
+            memberFrom:
+              serviceAccountRef:
+                name: external-secrets
+            role: roles/secretmanager.secretAccessor
+            resourceRef:
+              kind: Project
+              external: projects/my-project
+  - it: should leave the project to the namespace when the annotation is off
+    set:
+      configConnector.projectAnnotation: false
+    asserts:
+      - notExists:
+          path: metadata.annotations
+  - it: should add common labels and annotations
+    set:
+      commonLabels:
+        team: platform
+      commonAnnotations:
+        cnrm.cloud.google.com/deletion-policy: abandon
+    asserts:
+      - equal:
+          path: metadata.labels.team
+          value: platform
+      - equal:
+          path: metadata.annotations["cnrm.cloud.google.com/deletion-policy"]
+          value: abandon
+  - it: should require projectId
+    set:
+      projectId: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: projectId is required
+  - it: should require a project number in direct mode
+    set:
+      projectNumber: ""
+    asserts:
+      - failedTemplate:
+          errorPattern: projectNumber is required
+  - it: should require both values of another pool project
+    set:
+      workloadIdentityPool.projectId: cluster-project
+    asserts:
+      - failedTemplate:
+          errorPattern: workloadIdentityPool
+  - it: should refuse an unknown mode
+    set:
+      mode: other
+    asserts:
+      - failedTemplate:
+          errorPattern: mode

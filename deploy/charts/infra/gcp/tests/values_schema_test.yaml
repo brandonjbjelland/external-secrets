@@ -1,0 +1,52 @@
+suite: test values schema
+templates:
+  - iampolicymember-secret.yaml
+set:
+  projectId: my-project
+  projectNumber: "123456789012"
+
+tests:
+  - it: should accept every value set to a valid value
+    set:
+      mode: direct
+      principal.type: namespace
+      workloadIdentityPool.projectId: cluster-project
+      workloadIdentityPool.projectNumber: 999
+      secrets:
+        - db-password
+      configConnector.projectAnnotation: false
+      commonLabels:
+        team: platform
+    asserts:
+      - hasDocuments:
+          count: 1
+  - it: should reject an unknown mode
+    set:
+      mode: other
+    asserts:
+      - failedTemplate:
+          errorPattern: mode
+  - it: should reject an unknown principal type
+    set:
+      principal.type: pod
+    asserts:
+      - failedTemplate:
+          errorPattern: type
+  - it: should reject secrets that are not a list of strings
+    set:
+      secrets: db-password
+    asserts:
+      - failedTemplate:
+          errorPattern: secrets
+  - it: should reject a project ID that is not a string
+    set:
+      projectId: 42
+    asserts:
+      - failedTemplate:
+          errorPattern: projectId
+  - it: should reject a flag that is not a boolean
+    set:
+      configConnector.projectAnnotation: "yes"
+    asserts:
+      - failedTemplate:
+          errorPattern: projectAnnotation

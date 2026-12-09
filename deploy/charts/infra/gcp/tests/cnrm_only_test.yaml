@@ -1,0 +1,146 @@
+# The chart creates Google Cloud infrastructure only. Every template is rendered,
+# including ones added later, except the ones listed as empty in that mode (their
+# own suites assert that they are). helm-unittest fails a template that renders
+# nothing, which is why they are listed.
+suite: only Config Connector resources in direct mode
+excludeTemplates:
+  - NOTES.txt
+  - iampolicymember-secret.yaml
+  - iampolicymember-workloadidentityuser.yaml
+  - iamserviceaccount.yaml
+release:
+  name: gcp
+  namespace: infra
+set:
+  projectId: my-project
+  projectNumber: "123456789012"
+tests:
+  - it: should render nothing but cnrm.cloud.google.com objects
+    asserts:
+      - matchRegex:
+          path: apiVersion
+          pattern: ^[a-z]+\.cnrm\.cloud\.google\.com/v
+---
+suite: only Config Connector resources in direct mode with per-secret grants
+excludeTemplates:
+  - NOTES.txt
+  - iampolicymember-project.yaml
+  - iampolicymember-workloadidentityuser.yaml
+  - iamserviceaccount.yaml
+release:
+  name: gcp
+  namespace: infra
+set:
+  projectId: my-project
+  projectNumber: "123456789012"
+  secrets:
+    - db-password
+    - api-key
+tests:
+  - it: should render nothing but cnrm.cloud.google.com objects
+    asserts:
+      - matchRegex:
+          path: apiVersion
+          pattern: ^[a-z]+\.cnrm\.cloud\.google\.com/v
+---
+suite: only Config Connector resources in direct mode by service account UID
+excludeTemplates:
+  - NOTES.txt
+  - iampolicymember-secret.yaml
+  - iampolicymember-workloadidentityuser.yaml
+  - iamserviceaccount.yaml
+release:
+  name: gcp
+  namespace: infra
+set:
+  projectId: my-project
+  projectNumber: "123456789012"
+  principal.type: serviceAccountUid
+  principal.serviceAccountUid: 0b1c2d3e-0000-1111-2222-333344445555
+tests:
+  - it: should render nothing but cnrm.cloud.google.com objects
+    asserts:
+      - matchRegex:
+          path: apiVersion
+          pattern: ^[a-z]+\.cnrm\.cloud\.google\.com/v
+---
+suite: only Config Connector resources in direct mode by namespace
+excludeTemplates:
+  - NOTES.txt
+  - iampolicymember-secret.yaml
+  - iampolicymember-workloadidentityuser.yaml
+  - iamserviceaccount.yaml
+release:
+  name: gcp
+  namespace: infra
+set:
+  projectId: my-project
+  projectNumber: "123456789012"
+  principal.type: namespace
+tests:
+  - it: should render nothing but cnrm.cloud.google.com objects
+    asserts:
+      - matchRegex:
+          path: apiVersion
+          pattern: ^[a-z]+\.cnrm\.cloud\.google\.com/v
+---
+suite: only Config Connector resources in direct mode by cluster
+excludeTemplates:
+  - NOTES.txt
+  - iampolicymember-secret.yaml
+  - iampolicymember-workloadidentityuser.yaml
+  - iamserviceaccount.yaml
+release:
+  name: gcp
+  namespace: infra
+set:
+  projectId: my-project
+  projectNumber: "123456789012"
+  principal.type: cluster
+  principal.cluster.location: us-central1
+  principal.cluster.name: prod
+tests:
+  - it: should render nothing but cnrm.cloud.google.com objects
+    asserts:
+      - matchRegex:
+          path: apiVersion
+          pattern: ^[a-z]+\.cnrm\.cloud\.google\.com/v
+---
+suite: only Config Connector resources in gsa mode
+excludeTemplates:
+  - NOTES.txt
+  - iampolicymember-secret.yaml
+release:
+  name: gcp
+  namespace: infra
+set:
+  projectId: my-project
+  projectNumber: "123456789012"
+  mode: gsa
+tests:
+  - it: should render nothing but cnrm.cloud.google.com objects
+    asserts:
+      - matchRegex:
+          path: apiVersion
+          pattern: ^[a-z]+\.cnrm\.cloud\.google\.com/v
+---
+suite: only Config Connector resources in gsa mode with per-secret grants
+excludeTemplates:
+  - NOTES.txt
+  - iampolicymember-project.yaml
+release:
+  name: gcp
+  namespace: infra
+set:
+  projectId: my-project
+  projectNumber: "123456789012"
+  mode: gsa
+  secrets:
+    - db-password
+    - api-key
+tests:
+  - it: should render nothing but cnrm.cloud.google.com objects
+    asserts:
+      - matchRegex:
+          path: apiVersion
+          pattern: ^[a-z]+\.cnrm\.cloud\.google\.com/v

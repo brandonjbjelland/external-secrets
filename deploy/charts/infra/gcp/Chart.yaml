@@ -1,0 +1,14 @@
+apiVersion: v2
+name: external-secrets-gcp-infra
+description: Google Cloud resources for the External Secrets Operator Google Secret Manager provider, managed by Config Connector
+type: application
+version: "0.1.0"
+kubeVersion: ">= 1.30.0-0"
+keywords:
+  - secrets
+  - google-secret-manager
+  - config-connector
+home: https://github.com/external-secrets/external-secrets
+icon: https://raw.githubusercontent.com/external-secrets/external-secrets/main/assets/eso-logo-large.png
+maintainers:
+  - name: external-secrets
