@@ -1,0 +1,110 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+        "commonAnnotations": {
+            "type": "object"
+        },
+        "commonLabels": {
+            "type": "object"
+        },
+        "configConnector": {
+            "type": "object",
+            "properties": {
+                "projectAnnotation": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "fullnameOverride": {
+            "type": "string"
+        },
+        "googleServiceAccount": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string"
+                }
+            }
+        },
+        "mode": {
+            "type": "string",
+            "enum": [
+                "direct",
+                "gsa"
+            ]
+        },
+        "nameOverride": {
+            "type": "string"
+        },
+        "namespaceOverride": {
+            "type": "string"
+        },
+        "principal": {
+            "type": "object",
+            "properties": {
+                "cluster": {
+                    "type": "object",
+                    "properties": {
+                        "location": {
+                            "type": "string"
+                        },
+                        "name": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "serviceAccountUid": {
+                    "type": "string"
+                },
+                "type": {
+                    "type": "string",
+                    "enum": [
+                        "serviceAccount",
+                        "serviceAccountUid",
+                        "namespace",
+                        "cluster"
+                    ]
+                }
+            }
+        },
+        "projectId": {
+            "type": "string"
+        },
+        "projectNumber": {
+            "type": [
+                "string",
+                "integer"
+            ]
+        },
+        "role": {
+            "type": "string"
+        },
+        "secrets": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "workloadIdentity": {
+            "type": "object",
+            "properties": {
+                "namespace": {
+                    "type": "string"
+                },
+                "projectId": {
+                    "type": "string"
+                },
+                "projectNumber": {
+                    "type": [
+                        "string",
+                        "integer"
+                    ]
+                },
+                "serviceAccountName": {
+                    "type": "string"
+                }
+            }
+        }
+    }
+}
